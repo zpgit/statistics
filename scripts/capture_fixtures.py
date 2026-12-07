@@ -1,6 +1,6 @@
 """Capture real provider responses into tests/fixtures/<provider>/.
 
-Usage: python scripts/capture_fixtures.py {worldbank,eastmoney,nbs,all}
+Usage: python scripts/capture_fixtures.py {worldbank,eastmoney,eastmoney_kline,nbs,all}
 """
 
 from __future__ import annotations
@@ -50,6 +50,34 @@ def capture_eastmoney() -> None:
         r = httpx.get(url, params=params, timeout=30)
         (out / fname).write_text(r.text, encoding="utf-8")
         print(f"eastmoney {fname}: HTTP {r.status_code} -> {out / fname}")
+
+
+def capture_eastmoney_kline() -> None:
+    out = FIXTURES / "eastmoney_kline"
+    out.mkdir(parents=True, exist_ok=True)
+    url = "https://push2his.eastmoney.com/api/qt/stock/kline/get"
+    base = {
+        "secid": "1.000001",
+        "fields1": "f1,f2,f3",
+        "fields2": ",".join(f"f{i}" for i in range(51, 62)),
+        "klt": 103,
+        "fqt": 0,
+        "beg": 20260101,
+        "end": "20500101",
+    }
+    cases = {
+        "sse_monthly.json": base,
+        "sse_quarterly.json": {**base, "klt": 104, "beg": 20250101},
+        "sse_annual.json": {**base, "klt": 106, "beg": 20230101},
+        "error_invalid_secid.json": {**base, "secid": "1.999999"},
+    }
+    from statapp.providers.http import make_client
+
+    client = make_client()  # this host drops requests without a browser-like User-Agent
+    for fname, params in cases.items():
+        r = client.get(url, params=params)
+        (out / fname).write_text(r.text, encoding="utf-8")
+        print(f"eastmoney_kline {fname}: HTTP {r.status_code} -> {out / fname}")
 
 
 def capture_nbs() -> None:
@@ -105,7 +133,12 @@ def capture_nbs() -> None:
         print(f"nbs {fname}: HTTP {r.status_code} -> {out / fname}")
 
 
-CAPTURES = {"worldbank": capture_worldbank, "eastmoney": capture_eastmoney, "nbs": capture_nbs}
+CAPTURES = {
+    "worldbank": capture_worldbank,
+    "eastmoney": capture_eastmoney,
+    "eastmoney_kline": capture_eastmoney_kline,
+    "nbs": capture_nbs,
+}
 
 
 def main() -> None:

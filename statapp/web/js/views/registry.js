@@ -7,6 +7,7 @@ import * as generic from './dataset.js';
 const ENTRIES = {
   china_cpi: { headline: 'cpi_yoy', view: cpi },
   china_population: { headline: 'net_increase', view: population },
+  sse_composite: { headline: 'close' },
 };
 
 /** Series id shown on the home card: the configured one if present, else the first series with data. */

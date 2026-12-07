@@ -156,7 +156,9 @@ def test_update_all_continues_and_rejects_unknown(conn):
 def test_update_all_real(tmp_path):
     conn = db.connect(tmp_path / "t.db")
     res = update_all(conn, load_datasets())
-    assert {r.dataset_id: r.status for r in res} == {"china_cpi": "ok", "china_population": "ok"}
+    assert {r.dataset_id: r.status for r in res} == {
+        "china_cpi": "ok", "china_population": "ok", "sse_composite": "ok",
+    }
     by = {r.dataset_id: r for r in res}
     assert by["china_cpi"].latest_period >= "2026-01"
     assert by["china_population"].latest_period >= "2022"

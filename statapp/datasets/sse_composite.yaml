@@ -1,0 +1,17 @@
+# Monthly K-line bars for the SSE Composite Index (secid 1.000001) from Eastmoney.
+# Codes are bar field names; the newest bar is the in-progress month.
+id: sse_composite
+name: SSE Composite Index
+name_zh: 上证综合指数
+description: Monthly Shanghai Stock Exchange Composite Index; the latest month is month-to-date
+provider: eastmoney_kline
+frequency: M
+source: Shanghai Stock Exchange (via Eastmoney)
+source_url: https://quote.eastmoney.com/zs000001.html
+params: { secid: "1.000001" }
+series:
+  - { id: close, code: close, name: Month-end close, name_zh: 月末收盘, unit: index }
+  - { id: change_pct, code: change_pct, name: Monthly change, name_zh: 月涨跌幅, unit: "%" }
+  - { id: high, code: high, name: Monthly high, name_zh: 月最高, unit: index }
+  - { id: low, code: low, name: Monthly low, name_zh: 月最低, unit: index }
+  - { id: amount, code: amount, name: Turnover value, name_zh: 成交额, unit: CNY 100 million, scale: 1.0e-8 }
