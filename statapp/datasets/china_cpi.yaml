@@ -1,0 +1,18 @@
+# NOTE: NBS indicator codes to be verified against the live API in milestone 2.
+id: china_cpi
+name: China consumer price index
+name_zh: 中国居民消费价格指数
+description: Monthly consumer price indices (previous period or same period of last year = 100)
+provider: nbs
+frequency: M
+source: National Bureau of Statistics of China
+source_url: https://data.stats.gov.cn/
+params: { dbcode: hgyd }
+series:
+  - { id: cpi_yoy, code: A01010101, name: CPI year-on-year, name_zh: 居民消费价格指数(上年同月=100), unit: index (same month last year = 100) }
+  - { id: cpi_mom, code: A01010201, name: CPI month-on-month, name_zh: 居民消费价格指数(上月=100), unit: index (previous month = 100) }
+  - { id: cpi_food_yoy, code: A01010103, name: CPI food year-on-year, name_zh: 食品烟酒类价格指数(上年同月=100), unit: index (same month last year = 100) }
+  - { id: cpi_nonfood_yoy, code: A01010104, name: CPI non-food year-on-year, name_zh: 非食品价格指数(上年同月=100), unit: index (same month last year = 100) }
+  - { id: cpi_urban_yoy, code: A01010105, name: CPI urban year-on-year, name_zh: 城市居民消费价格指数(上年同月=100), unit: index (same month last year = 100) }
+  - { id: cpi_rural_yoy, code: A01010106, name: CPI rural year-on-year, name_zh: 农村居民消费价格指数(上年同月=100), unit: index (same month last year = 100) }
+# No fallback: World Bank only offers annual inflation (%), not monthly indices.
