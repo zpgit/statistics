@@ -1,6 +1,6 @@
 """Capture real provider responses into tests/fixtures/<provider>/.
 
-Usage: python scripts/capture_fixtures.py {worldbank,eastmoney,eastmoney_kline,nbs,all}
+Usage: python scripts/capture_fixtures.py {worldbank,eastmoney,eastmoney_kline,tencent_kline,nbs,all}
 """
 
 from __future__ import annotations
@@ -80,6 +80,26 @@ def capture_eastmoney_kline() -> None:
         print(f"eastmoney_kline {fname}: HTTP {r.status_code} -> {out / fname}")
 
 
+def capture_tencent_kline() -> None:
+    out = FIXTURES / "tencent_kline"
+    out.mkdir(parents=True, exist_ok=True)
+    url = "https://web.ifzq.gtimg.cn/appstock/app/fqkline/get"
+    cases = {
+        "sse_monthly.json": "sh000001,month,,,6,",
+        "sse_since.json": "sh000001,month,2026-09-01,,100,",
+        "stock_qfq.json": "sh600000,month,,,3,qfq",
+        "error_invalid_symbol.json": "sh999999,month,,,6,",
+        "error_quarter.json": "sh000001,quarter,,,3,",
+    }
+    from statapp.providers.http import make_client
+
+    client = make_client()
+    for fname, param in cases.items():
+        r = client.get(url, params={"param": param})
+        (out / fname).write_text(r.text, encoding="utf-8")
+        print(f"tencent_kline {fname}: HTTP {r.status_code} -> {out / fname}")
+
+
 def capture_nbs() -> None:
     out = FIXTURES / "nbs"
     out.mkdir(parents=True, exist_ok=True)
@@ -137,6 +157,7 @@ CAPTURES = {
     "worldbank": capture_worldbank,
     "eastmoney": capture_eastmoney,
     "eastmoney_kline": capture_eastmoney_kline,
+    "tencent_kline": capture_tencent_kline,
     "nbs": capture_nbs,
 }
 

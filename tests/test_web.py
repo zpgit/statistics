@@ -69,6 +69,6 @@ def test_js_imports_resolve_and_are_relative():
 
 def test_required_modules_present():
     for name in ["index.html", "styles.css", "js/app.js", "js/i18n.js", "js/data.js", "js/format.js", "js/charts.js",
-                 "js/views/home.js", "js/views/dataset.js", "js/views/cpi.js", "js/views/population.js",
+                 "js/views/home.js", "js/views/dataset.js", "js/views/cpi.js", "js/views/population.js", "js/views/sse.js",
                  "js/views/registry.js", "vendor/echarts.min.js", "vendor/README.md"]:
         assert (WEB / name).exists(), name

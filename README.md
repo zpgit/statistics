@@ -7,7 +7,7 @@ A small Python tool that collects public statistics into a SQLite database and p
 | Dataset | Provider | Source | Frequency | Coverage notes |
 |---|---|---|---|---|
 | `china_cpi` | `eastmoney` | National Bureau of Statistics of China (NBS), republished by the Eastmoney data center (report `RPT_ECONOMY_CPI`) | Monthly | 2008-01 onward. National, urban and rural year-on-year change; national month-on-month change; two index series. |
-| `sse_composite` | `eastmoney_kline` | Shanghai Stock Exchange (SSE) Composite Index, via Eastmoney K-line data (secid `1.000001`) | Monthly | 1990-12 onward. Month-end close, monthly change, high, low and turnover value. The latest month is month-to-date. |
+| `sse_composite` | `tencent_kline` (fallback `eastmoney_kline`) | Shanghai Stock Exchange (SSE) Composite Index, via Tencent Finance K-line data (symbol `sh000001`); Eastmoney (secid `1.000001`) is the fallback | Monthly | 1990-12 onward. Month-end close, monthly high and low, trading volume (100 million shares), and monthly change (derived from close). The latest month is month-to-date. |
 | `china_population` | `nbs` (fallback `worldbank`) | National Bureau of Statistics of China data portal; World Bank World Development Indicators if NBS is unreachable | Annual | 1949 onward. Year-end population, birth rate, death rate and natural growth rate. Births, deaths and natural increase are estimates: rate × average of current and previous year-end population. |
 
 NBS retired its legacy query API. Population comes from the new NBS data portal (an undocumented API used by its web pages, so it may change). CPI is fetched from Eastmoney, which republishes the NBS figures. Every page of the site shows the source and a link for each dataset.
@@ -89,7 +89,7 @@ id: china_example               # required; lowercase letters, digits, underscor
 name: China example indicator   # required
 name_zh: 中国示例指标             # optional Chinese name
 description: Short description  # optional
-provider: worldbank             # required; a registered provider (eastmoney, eastmoney_kline, nbs, worldbank)
+provider: worldbank             # required; a registered provider (eastmoney, eastmoney_kline, nbs, tencent_kline, worldbank)
 frequency: A                    # required; M (monthly), Q (quarterly) or A (annual)
 source: World Bank, WDI         # attribution shown on every page
 source_url: https://data.worldbank.org/country/china
@@ -121,6 +121,9 @@ Provider `params`:
 | `eastmoney` | `date_column` | Date column. Default `REPORT_DATE`. |
 | `eastmoney_kline` | `secid` (required) | Eastmoney security id, for example `1.000001` (SSE Composite Index). Series `code` values are bar fields: `open`, `close`, `high`, `low`, `volume`, `amount`, `amplitude`, `change_pct`, `change`, `turnover`. |
 | `eastmoney_kline` | `adjust` | Price adjustment (`fqt`): 0 none (default), 1 forward, 2 backward. |
+| `tencent_kline` | `symbol` (required) | Tencent symbol, for example `sh000001` (SSE Composite Index) or `sz399001`. Monthly (`M`) data only. Series `code` values are bar fields: `open`, `close`, `high`, `low`, `volume` (lots of 100 shares). |
+| `tencent_kline` | `adjust` | Price adjustment: empty (none, default), `qfq` forward, `hfq` backward. |
+| `tencent_kline` | `start` | First period to keep (`YYYY-MM`); earlier bars are dropped. |
 | `worldbank` | `country` | Country code. Default `CHN`. Series `code` values are indicator codes. |
 | `nbs` | `region`, `region_name` | Region code and name. Default `000000000000` / 全国 (national). Series `code` values are `<catalog_id>/<indicator_id>`; find them with `python -X utf8 -m statapp.providers.nbs tree` and `... indicators <catalog_id>`. |
 | `nbs` | `start`, `root_id` | Earliest period to request (default 1949 annual, 1992 quarterly, 1990 monthly) and the tree root override. Monthly and quarterly NBS catalogs are often split by era, such as 2021–2025 and 2026 onward. |
@@ -172,7 +175,7 @@ class MyProvider(Provider):
 
 Testing:
 
-1. Record real responses with `python scripts/capture_fixtures.py {worldbank,eastmoney,eastmoney_kline,nbs,all}`. Add a capture function for your provider to the script. Fixtures go to `tests/fixtures/<provider>/`.
+1. Record real responses with `python scripts/capture_fixtures.py {worldbank,eastmoney,eastmoney_kline,tencent_kline,nbs,all}`. Add a capture function for your provider to the script. Fixtures go to `tests/fixtures/<provider>/`.
 2. Write offline tests that pass an `httpx.Client(transport=httpx.MockTransport(handler))` to your provider and serve the fixtures. See `tests/test_eastmoney.py` and `tests/test_worldbank.py`.
 3. Mark any test that calls a live API with `@pytest.mark.network`.
 
@@ -271,7 +274,7 @@ Project layout:
 │   ├── updater.py                # incremental update, fallback, derived recompute
 │   ├── sitebuild.py              # static site export
 │   ├── datasets/*.yaml           # dataset definitions
-│   ├── providers/                # base, http, eastmoney, eastmoney_kline, nbs, worldbank
+│   ├── providers/                # base, http, eastmoney, eastmoney_kline, nbs, tencent_kline, worldbank
 │   └── web/                      # static frontend (js/, views/, vendor/echarts)
 ├── tests/                        # pytest suite and recorded fixtures
 └── .github/workflows/            # ci.yml, pages.yml

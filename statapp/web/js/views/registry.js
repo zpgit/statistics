@@ -2,12 +2,13 @@
 // (including datasets added later in YAML) automatically gets the generic view.
 import * as cpi from './cpi.js';
 import * as population from './population.js';
+import * as sse from './sse.js';
 import * as generic from './dataset.js';
 
 const ENTRIES = {
   china_cpi: { headline: 'cpi_yoy', view: cpi },
   china_population: { headline: 'net_increase', view: population },
-  sse_composite: { headline: 'close' },
+  sse_composite: { headline: 'close', view: sse },
 };
 
 /** Series id shown on the home card: the configured one if present, else the first series with data. */

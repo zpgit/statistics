@@ -157,14 +157,14 @@ export function lineOption({ periods, freq, unit, series, colors, range, slider,
   return opt;
 }
 
-/** Single-series bar chart, colored by sign (diverging poles). negFrom marks a shaded negative era. */
-export function barOption({ periods, freq, unit, name, data, colors, range, slider, shadeFrom, interval }) {
+/** Single-series bar chart, colored by sign (diverging poles) or by one fixed `color`. negFrom marks a shaded negative era. */
+export function barOption({ periods, freq, unit, name, data, colors, range, slider, shadeFrom, interval, color }) {
   const opt = baseOption({ periods, freq, unit, colors, range, slider, scale: false, bar: true, interval });
   opt.series = [{
     type: 'bar', name, barMaxWidth: 24, barCategoryGap: '30%',
     data: data.map((v) => (v == null ? null : {
       value: v,
-      itemStyle: { color: v >= 0 ? colors.pos : colors.neg, borderRadius: v >= 0 ? [4, 4, 0, 0] : [0, 0, 4, 4] },
+      itemStyle: { color: color || (v >= 0 ? colors.pos : colors.neg), borderRadius: v >= 0 ? [4, 4, 0, 0] : [0, 0, 4, 4] },
     })),
     emphasis: { itemStyle: { borderColor: colors.text, borderWidth: 1 } },
     markLine: zeroLine(colors),
@@ -175,6 +175,61 @@ export function barOption({ periods, freq, unit, name, data, colors, range, slid
       data: [[{ xAxis: periods[shadeFrom] }, { xAxis: periods[periods.length - 1] }]],
     };
   }
+  return opt;
+}
+
+/**
+ * Line (series[0], the close) over a light high-low band. The band is the stacked-area trick:
+ * an invisible `low` area plus a `high - low` area on top; the tooltip reads real values from
+ * the source arrays. `log` switches to a log axis (all values must be positive).
+ * labels: { close, band, high, low }
+ */
+export function bandLineOption({ periods, freq, unit, colors, range, slider, interval, width = 0, log, close, high, low, color, labels }) {
+  const opt = baseOption({
+    periods, freq, unit, colors, range, slider, scale: true, interval,
+    formatter: (items) => {
+      const list = Array.isArray(items) ? items : [items];
+      const i = list.length ? list[0].dataIndex : -1;
+      if (i < 0 || close[i] == null) return '';
+      const row = (sw, val, name) => `<div style="display:flex;align-items:center;gap:8px;line-height:1.6">${sw}`
+        + `<strong style="font-weight:600">${escapeHtml(formatValue(val, unit))}</strong>`
+        + `<span style="color:${colors.textSecondary}">${escapeHtml(name)}</span></div>`;
+      const line = `<span style="display:inline-block;width:12px;height:3px;border-radius:2px;background:${color}"></span>`;
+      const band = `<span style="display:inline-block;width:12px;height:8px;border-radius:2px;background:${color};opacity:0.3"></span>`;
+      return `<div style="color:${colors.textSecondary};font-size:12px;margin-bottom:4px">${escapeHtml(formatPeriod(periods[i], freq))}</div>`
+        + row(line, close[i], labels.close)
+        + (high[i] != null ? row(band, high[i], labels.high) : '')
+        + (low[i] != null ? row(band, low[i], labels.low) : '');
+    },
+  });
+  const last = lastIndex(close);
+  const text = (v) => formatValue(v, unit);
+  const pad = last >= 0 ? textWidth(text(close[last]), colors.font) + 16 : 0;
+  const bandBase = { type: 'line', stack: 'band', symbol: 'none', silent: true, tooltip: { show: false }, emphasis: { disabled: true } };
+  opt.series = [
+    {
+      type: 'line', name: labels.close, data: close, showSymbol: true, symbol: 'circle', z: 3,
+      symbolSize: (_v, p) => (p.dataIndex === last ? 8 : 0),
+      lineStyle: { width: 2, color, cap: 'round', join: 'round' },
+      itemStyle: { color, borderColor: colors.surface, borderWidth: 2 },
+      endLabel: { show: true, color: colors.textSecondary, fontSize: 12, distance: 8,
+        formatter: (p) => text(Array.isArray(p.value) ? p.value[p.value.length - 1] : p.value) },
+      labelLayout: { hideOverlap: true },
+    },
+    { ...bandBase, name: labels.low, data: low, lineStyle: { opacity: 0 }, areaStyle: { opacity: 0 }, z: 1 },
+    {
+      ...bandBase, name: labels.band, z: 1, lineStyle: { opacity: 0, width: 0 }, areaStyle: { color, opacity: 0.22 },
+      data: high.map((h, i) => (h == null || low[i] == null ? null : h - low[i])),
+    },
+  ];
+  opt.grid.right = 16 + pad;
+  if (log) { opt.yAxis.type = 'log'; opt.yAxis.logBase = 10; 
+    // Round the extent to one significant digit so end ticks read 50 / 2,000, not 55.5 / 1,900.9.
+    const lows = low.filter((v) => v != null && v > 0), highs = high.filter((v) => v != null && v > 0);
+    const one = (v, fn) => { const p = 10 ** Math.floor(Math.log10(v)); return fn(v / p) * p; };
+    if (lows.length) opt.yAxis.min = one(Math.min(...lows), Math.floor);
+    if (highs.length) opt.yAxis.max = one(Math.max(...highs), Math.ceil);
+    delete opt.yAxis.scale; }
   return opt;
 }
 

@@ -65,11 +65,12 @@ export function deltaNode(point, unit, freq) {
     ' ', t(`vsPrev${freq === 'Q' ? 'Q' : freq === 'A' ? 'A' : 'M'}`));
 }
 
-export function statTile({ label, point, unit, freq, hero, spark, sparkLabel }) {
+export function statTile({ label, point, unit, freq, hero, spark, sparkLabel, note }) {
   const value = point ? formatValue(point.value, unit) : '—';
   const meta = h('div', { class: 'stat__meta' }, point ? formatPeriod(point.period, freq) : '');
   const delta = point ? deltaNode(point, unit, freq) : null;
   if (delta) meta.append(' · ', delta);
+  if (note) meta.append(' · ', h('span', { class: 'chip', text: note }));
   const body = [h('div', { class: 'stat__label', text: label }),
     h('div', { class: 'stat__row' }, h('div', { class: 'stat__value', text: value }),
       spark ? sparkline(spark, { label: sparkLabel }) : null),

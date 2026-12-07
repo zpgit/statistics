@@ -123,14 +123,13 @@ def test_registry_lookup():
     assert isinstance(get_provider("eastmoney_kline"), EastmoneyKlineProvider)
 
 
-def test_sse_yaml_loads_and_uses_valid_codes():
+def test_sse_yaml_fallback_uses_valid_codes():
     ds = load_dataset(DEFAULT_DATASET_DIR / "sse_composite.yaml")
-    assert ds.id == "sse_composite" and ds.provider == "eastmoney_kline" and ds.frequency == "M"
-    assert ds.params == {"secid": "1.000001"}
-    by = {s.id: s for s in ds.series}
-    assert by["amount"].scale == 1.0e-8
-    df = make(load("sse_monthly.json")).fetch({s.id: s.code for s in ds.series}, "M", ds.params)
-    assert set(df.series_id) == set(by)
+    fb = ds.fallback
+    assert fb is not None and fb.provider == "eastmoney_kline" and fb.params == {"secid": "1.000001"}
+    assert fb.scales == {"volume": 1.0e-6}
+    df = make(load("sse_monthly.json")).fetch(fb.codes, "M", fb.params)
+    assert set(df.series_id) == set(fb.codes)
 
 
 @pytest.mark.network

@@ -1,17 +1,33 @@
-# Monthly K-line bars for the SSE Composite Index (secid 1.000001) from Eastmoney.
-# Codes are bar field names; the newest bar is the in-progress month.
+# Monthly K-line bars for the SSE Composite Index (symbol sh000001) from Tencent Finance.
+# Codes are bar field names; the newest bar is the in-progress month. Tencent volume is in
+# lots of 100 shares (scale 1e-6 -> 100 million shares). Monthly change is derived from close.
+# Tencent's bars before 1993 are wrong (1992-05 shows 138 vs ~1,265, and 1992-09 to 1992-12 are
+# missing), so params.start drops them.
+# If Tencent is unreachable, Eastmoney K-line (secid 1.000001) supplies the same fields.
 id: sse_composite
 name: SSE Composite Index
 name_zh: 上证综合指数
 description: Monthly Shanghai Stock Exchange Composite Index; the latest month is month-to-date
-provider: eastmoney_kline
+provider: tencent_kline
 frequency: M
-source: Shanghai Stock Exchange (via Eastmoney)
-source_url: https://quote.eastmoney.com/zs000001.html
-params: { secid: "1.000001" }
+source: Shanghai Stock Exchange (via Tencent Finance)
+source_url: https://gu.qq.com/sh000001/zs
+params: { symbol: sh000001, start: "1993-01" }
+fallback:
+  provider: eastmoney_kline
+  params: { secid: "1.000001" }
+  series:
+    - { id: close, code: close }
+    - { id: high, code: high }
+    - { id: low, code: low }
+    - { id: volume, code: volume, scale: 1.0e-6 }
 series:
   - { id: close, code: close, name: Month-end close, name_zh: 月末收盘, unit: index }
-  - { id: change_pct, code: change_pct, name: Monthly change, name_zh: 月涨跌幅, unit: "%" }
   - { id: high, code: high, name: Monthly high, name_zh: 月最高, unit: index }
   - { id: low, code: low, name: Monthly low, name_zh: 月最低, unit: index }
-  - { id: amount, code: amount, name: Turnover value, name_zh: 成交额, unit: CNY 100 million, scale: 1.0e-8 }
+  - { id: volume, code: volume, name: Trading volume, name_zh: 成交量, unit: 100 million shares, scale: 1.0e-6 }
+  - id: change_pct
+    name: Monthly change
+    name_zh: 月涨跌幅
+    unit: "%"
+    derived: "(close / lag(close, 1) - 1) * 100"

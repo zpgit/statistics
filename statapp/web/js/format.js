@@ -41,6 +41,7 @@ export function formatValue(v, unit) {
     case '%': return plain(v, 2) + '%';
     case 'per mille': return plain(v, 2) + '‰';
     case 'persons': return compact(v);
+    case '100 million shares': return plain(v, 0);
     default: return plain(v, 2);
   }
 }
@@ -48,7 +49,7 @@ export function formatValue(v, unit) {
 /** Format a value for table cells: full precision where it helps, grouping for large numbers. */
 export function formatCell(v, unit) {
   if (v == null || Number.isNaN(v)) return '—';
-  if (unit === 'persons') return plain(Math.round(v), 0);
+  if (unit === 'persons' || unit === '100 million shares') return plain(Math.round(v), 0);
   return plain(v, 4);
 }
 
