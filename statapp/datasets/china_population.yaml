@@ -1,39 +1,37 @@
-# NOTE: NBS indicator codes to be verified against the live API in milestone 2.
+# Fetched from the World Bank API (country CHN). Rates usually lag one year
+# behind total population. Births/deaths are estimates: rate x average population.
 id: china_population
 name: China population
 name_zh: 中国人口
 description: Annual population, births and deaths
-provider: nbs
+provider: worldbank
 frequency: A
-source: National Bureau of Statistics of China
-source_url: https://data.stats.gov.cn/
-params: { dbcode: hgnd }
+source: World Bank, World Development Indicators
+source_url: https://data.worldbank.org/country/china
+params: { country: CHN }
 series:
-  - { id: total_pop, code: A030101, name: Year-end population, name_zh: 年末总人口, unit: 10k persons }
-  - { id: birth_rate, code: A030201, name: Birth rate, name_zh: 出生率, unit: per mille }
-  - { id: death_rate, code: A030202, name: Death rate, name_zh: 死亡率, unit: per mille }
-  - { id: natural_growth_rate, code: A030203, name: Natural growth rate, name_zh: 自然增长率, unit: per mille }
+  - { id: total_pop, code: SP.POP.TOTL, name: Total population, name_zh: 总人口, unit: persons }
+  - { id: birth_rate, code: SP.DYN.CBRT.IN, name: Birth rate, name_zh: 出生率, unit: per mille }
+  - { id: death_rate, code: SP.DYN.CDRT.IN, name: Death rate, name_zh: 死亡率, unit: per mille }
+  - id: natural_growth_rate
+    name: Natural growth rate
+    name_zh: 自然增长率
+    unit: per mille
+    derived: "birth_rate - death_rate"
   - id: births
     name: Births (estimated)
     name_zh: 出生人口(估算)
-    unit: 10k persons
-    description: Birth rate times average of opening and closing population
+    unit: persons
+    description: Birth rate times average of current and previous year population
     derived: "birth_rate * avg(total_pop, lag(total_pop, 1)) / 1000"
   - id: deaths
     name: Deaths (estimated)
     name_zh: 死亡人口(估算)
-    unit: 10k persons
-    description: Death rate times average of opening and closing population
+    unit: persons
+    description: Death rate times average of current and previous year population
     derived: "death_rate * avg(total_pop, lag(total_pop, 1)) / 1000"
   - id: net_increase
     name: Natural increase (estimated)
     name_zh: 自然增长人口(估算)
-    unit: 10k persons
+    unit: persons
     derived: "births - deaths"
-fallback:
-  provider: worldbank
-  params: { country: CHN }
-  series:
-    - { id: total_pop, code: SP.POP.TOTL, scale: 0.0001 }  # persons -> 10k persons
-    - { id: birth_rate, code: SP.DYN.CBRT.IN }
-    - { id: death_rate, code: SP.DYN.CDRT.IN }

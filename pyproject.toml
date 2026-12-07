@@ -29,3 +29,5 @@ statapp = ["datasets/*.yaml"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+markers = ["network: hits live APIs"]
+addopts = "-m 'not network'"

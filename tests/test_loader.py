@@ -117,11 +117,10 @@ def test_shipped_datasets_load():
     ds = load_datasets(DEFAULT_DATASET_DIR)
     assert {"china_cpi", "china_population"} <= set(ds)
     pop = ds["china_population"]
-    assert pop.frequency == "A" and pop.params == {"dbcode": "hgnd"}
-    assert {s.id for s in pop.derived_series()} == {"births", "deaths", "net_increase"}
-    assert "natural_growth_rate" in pop.codes()
+    assert pop.frequency == "A" and pop.provider == "worldbank"
+    assert {s.id for s in pop.derived_series()} == {"natural_growth_rate", "births", "deaths", "net_increase"}
     cpi = ds["china_cpi"]
-    assert cpi.frequency == "M" and cpi.fallback is None
+    assert cpi.frequency == "M" and cpi.provider == "eastmoney" and cpi.fallback is None
 
 
 def test_fallback_scale(tmp_path):
@@ -137,10 +136,3 @@ def test_fallback_scale(tmp_path):
     f.write_text(base % "0", encoding="utf-8")
     with pytest.raises(DatasetConfigError, match="scale"):
         load_dataset(f)
-
-
-def test_shipped_population_fallback_scale():
-    from statapp.loader import load_datasets
-    ds = load_datasets()["china_population"]
-    assert ds.fallback.scales == {"total_pop": 0.0001}
-    assert load_datasets()["china_cpi"].fallback is None

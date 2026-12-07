@@ -6,6 +6,9 @@ from statapp.providers.base import (
     register_provider,
 )
 
+# Import built-in providers so they self-register.
+from statapp.providers import eastmoney, worldbank  # noqa: E402,F401
+
 __all__ = [
     "Provider",
     "ProviderError",
