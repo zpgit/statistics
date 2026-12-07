@@ -185,3 +185,21 @@ def test_fallback_http_status_error_does_not_crash():
     conn = _db.connect(":memory:")
     res = update_dataset(conn, ds, provider_factory=lambda name: Boom())
     assert res.status == "failed" and "fallback 'q' failed" in res.message
+
+
+def test_primary_series_scale_applied():
+    import pandas as pd
+
+    from statapp import db as _db
+    from statapp.models import DatasetDef, SeriesDef
+    from statapp.updater import update_dataset
+
+    class P:
+        def fetch(self, codes, frequency, params, since=None):
+            return pd.DataFrame({"series_id": ["a"], "period": ["2025"], "value": [140000.0]})
+
+    ds = DatasetDef(id="d", name="D", provider="p", frequency="A",
+                    series=(SeriesDef(id="a", name="A", unit="persons", code="X", scale=10000),))
+    conn = _db.connect(":memory:")
+    assert update_dataset(conn, ds, provider_factory=lambda n: P()).status == "ok"
+    assert _db.get_observations(conn, "d")["value"].tolist() == [1.4e9]

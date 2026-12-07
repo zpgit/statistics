@@ -16,7 +16,7 @@ DEFAULT_DATASET_DIR = Path(__file__).parent / "datasets"
 _ID_RE = re.compile(r"^[a-z][a-z0-9_]*$")
 _TOP_KEYS = {"id", "name", "name_zh", "description", "provider", "frequency", "source",
              "source_url", "params", "series", "fallback"}
-_SERIES_KEYS = {"id", "name", "name_zh", "unit", "description", "code", "derived"}
+_SERIES_KEYS = {"id", "name", "name_zh", "unit", "description", "code", "derived", "scale"}
 _FALLBACK_KEYS = {"provider", "params", "series"}
 
 
@@ -68,10 +68,16 @@ def _parse_series(path: Path, i: int, raw: Any) -> SeriesDef:
             parse_expression(derived)
         except ExpressionError as e:
             raise _err(path, pre + "derived", str(e)) from None
+    scale = d.get("scale", 1.0)
+    if isinstance(scale, bool) or not isinstance(scale, (int, float)) or scale == 0:
+        raise _err(path, pre + "scale", "must be a non-zero number")
+    if derived is not None and "scale" in d:
+        raise _err(path, pre + "scale", "only fetched series can have a scale")
     return SeriesDef(
         id=sid, name=_str(path, d, "name", pre, True), unit=_str(path, d, "unit", pre, True),
         code=_str(path, d, "code", pre), derived=derived,
         name_zh=_str(path, d, "name_zh", pre), description=_str(path, d, "description", pre),
+        scale=float(scale),
     )
 
 

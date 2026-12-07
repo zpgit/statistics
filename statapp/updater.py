@@ -43,8 +43,10 @@ def _validate(ds: DatasetDef, df: pd.DataFrame) -> pd.DataFrame:
 def _fetch(ds: DatasetDef, factory: Callable[[str], Provider], since: str | None):
     """Return (provider_name, frame, fallback_note); raise the last error if all sources fail."""
     try:
-        df = factory(ds.provider).fetch(ds.codes(), ds.frequency, ds.params, since)
-        return ds.provider, _validate(ds, df), None
+        df = _validate(ds, factory(ds.provider).fetch(ds.codes(), ds.frequency, ds.params, since)).copy()
+        scales = {s.id: s.scale for s in ds.fetched_series()}
+        df["value"] = df["value"] * df["series_id"].map(scales)
+        return ds.provider, df, None
     except _FETCH_ERRORS as primary_err:
         fb = ds.fallback
         if fb is None:

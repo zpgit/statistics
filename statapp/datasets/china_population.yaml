@@ -1,23 +1,48 @@
-# Fetched from the World Bank API (country CHN). Rates usually lag one year
-# behind total population. Births/deaths are estimates: rate x average population.
+# Fetched from the National Bureau of Statistics of China (NBS) data portal.
+# Series codes are "<catalog_id>/<indicator_id>"; browse them with
+#   python -m statapp.providers.nbs tree / indicators <catalog_id>
+# NBS reports year-end population in 10k persons (scale 10000 -> persons).
+# If NBS is unreachable, the World Bank API (country CHN) supplies population and
+# the two basic rates (it lags NBS by a year or more). The natural growth rate is
+# fetched from NBS; births/deaths are estimates: rate x average population.
 id: china_population
 name: China population
 name_zh: 中国人口
 description: Annual population, births and deaths
-provider: worldbank
+provider: nbs
 frequency: A
-source: World Bank, World Development Indicators
-source_url: https://data.worldbank.org/country/china
-params: { country: CHN }
+source: National Bureau of Statistics of China
+source_url: https://data.stats.gov.cn/dg/website/page.html#/pc/national/yearData
+params: {}
+fallback:
+  provider: worldbank
+  params: { country: CHN }
+  series:
+    - { id: total_pop, code: SP.POP.TOTL }
+    - { id: birth_rate, code: SP.DYN.CBRT.IN }
+    - { id: death_rate, code: SP.DYN.CDRT.IN }
 series:
-  - { id: total_pop, code: SP.POP.TOTL, name: Total population, name_zh: 总人口, unit: persons }
-  - { id: birth_rate, code: SP.DYN.CBRT.IN, name: Birth rate, name_zh: 出生率, unit: per mille }
-  - { id: death_rate, code: SP.DYN.CDRT.IN, name: Death rate, name_zh: 死亡率, unit: per mille }
+  - id: total_pop
+    code: "6331ad868e8b4f55b8e9b6e765609ce1/806083491dbe46a08995783945a30b9d"
+    name: Year-end population
+    name_zh: 年末总人口
+    unit: persons
+    scale: 10000
+  - id: birth_rate
+    code: "ffed4267bba24830beea5991d4c9bcfc/3d4006d356d94bdd9d75700b9788e230"
+    name: Birth rate
+    name_zh: 出生率
+    unit: per mille
+  - id: death_rate
+    code: "ffed4267bba24830beea5991d4c9bcfc/ee4b8be1ad68498e81d9ecddf4d4f2de"
+    name: Death rate
+    name_zh: 死亡率
+    unit: per mille
   - id: natural_growth_rate
+    code: "ffed4267bba24830beea5991d4c9bcfc/3969129b26a846968a7dddff5f326f55"
     name: Natural growth rate
     name_zh: 自然增长率
     unit: per mille
-    derived: "birth_rate - death_rate"
   - id: births
     name: Births (estimated)
     name_zh: 出生人口(估算)

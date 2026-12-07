@@ -33,6 +33,7 @@ class SeriesDef:
     derived: str | None = None
     name_zh: str | None = None
     description: str | None = None
+    scale: float = 1.0  # multiplier applied to fetched values (e.g. 10k persons -> persons = 10000)
 
     @property
     def is_derived(self) -> bool:

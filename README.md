@@ -7,9 +7,9 @@ A small Python tool that collects public statistics into a SQLite database and p
 | Dataset | Provider | Source | Frequency | Coverage notes |
 |---|---|---|---|---|
 | `china_cpi` | `eastmoney` | National Bureau of Statistics of China (NBS), republished by the Eastmoney data center (report `RPT_ECONOMY_CPI`) | Monthly | 2008-01 onward. National, urban and rural year-on-year change; national month-on-month change; two index series. |
-| `china_population` | `worldbank` | World Bank, World Development Indicators (country `CHN`) | Annual | Total population, birth rate and death rate. Rates usually lag population by a year. Natural growth rate is derived. Births, deaths and natural increase are estimates: rate × average of current and previous year population. |
+| `china_population` | `nbs` (fallback `worldbank`) | National Bureau of Statistics of China data portal; World Bank World Development Indicators if NBS is unreachable | Annual | 1949 onward. Year-end population, birth rate, death rate and natural growth rate. Births, deaths and natural increase are estimates: rate × average of current and previous year-end population. |
 
-NBS retired its legacy query API, so CPI is fetched from Eastmoney, which republishes the NBS figures. Every page of the site shows the source and a link for each dataset.
+NBS retired its legacy query API. Population comes from the new NBS data portal (an undocumented API used by its web pages, so it may change). CPI is fetched from Eastmoney, which republishes the NBS figures. Every page of the site shows the source and a link for each dataset.
 
 ## Quick start
 
@@ -88,7 +88,7 @@ id: china_example               # required; lowercase letters, digits, underscor
 name: China example indicator   # required
 name_zh: 中国示例指标             # optional Chinese name
 description: Short description  # optional
-provider: worldbank             # required; a registered provider (eastmoney, worldbank)
+provider: worldbank             # required; a registered provider (eastmoney, nbs, worldbank)
 frequency: A                    # required; M (monthly), Q (quarterly) or A (annual)
 source: World Bank, WDI         # attribution shown on every page
 source_url: https://data.worldbank.org/country/china
@@ -100,6 +100,7 @@ series:
     name_zh: 国内生产总值
     unit: USD                   # required
     description: Optional text
+    scale: 1.0                  # optional; multiplies fetched values (e.g. 10000 for 10k persons -> persons)
   - id: gdp_growth
     name: GDP growth
     unit: "%"
@@ -118,6 +119,8 @@ Provider `params`:
 | `eastmoney` | `report` (required) | Report name, for example `RPT_ECONOMY_CPI`. Series `code` values are column names of the report. |
 | `eastmoney` | `date_column` | Date column. Default `REPORT_DATE`. |
 | `worldbank` | `country` | Country code. Default `CHN`. Series `code` values are indicator codes. |
+| `nbs` | `region`, `region_name` | Region code and name. Default `000000000000` / 全国 (national). Series `code` values are `<catalog_id>/<indicator_id>`; find them with `python -X utf8 -m statapp.providers.nbs tree` and `... indicators <catalog_id>`. |
+| `nbs` | `start`, `root_id` | Earliest period to request (default 1949 annual, 1992 quarterly, 1990 monthly) and the tree root override. Monthly and quarterly NBS catalogs are often split by era, such as 2021–2025 and 2026 onward. |
 
 Derived expression grammar (evaluated safely, never with `eval`):
 
@@ -141,7 +144,7 @@ stats show china_example
 
 1. Create `statapp/providers/<name>.py` with a class that subclasses `Provider`, sets `name`, and is decorated with `@register_provider`.
 2. Import the module in `statapp/providers/__init__.py` so it self-registers.
-3. Fetch with `statapp.providers.http.get_json(client, url, params)`. It sets browser-like headers, retries transient failures (429 and 5xx) with backoff, and raises `ProviderError` on anything else.
+3. Fetch with `statapp.providers.http.get_json(client, url, params)`. It sets browser-like headers, retries transient failures (429 and 5xx) with backoff, and raises `ProviderError` on anything else. For POST APIs use `post_json(client, url, json_body)`, which behaves the same way.
 
 The `fetch` contract:
 
@@ -166,7 +169,7 @@ class MyProvider(Provider):
 
 Testing:
 
-1. Record real responses with `python scripts/capture_fixtures.py {worldbank,eastmoney,all}`. Add a capture function for your provider to the script. Fixtures go to `tests/fixtures/<provider>/`.
+1. Record real responses with `python scripts/capture_fixtures.py {worldbank,eastmoney,nbs,all}`. Add a capture function for your provider to the script. Fixtures go to `tests/fixtures/<provider>/`.
 2. Write offline tests that pass an `httpx.Client(transport=httpx.MockTransport(handler))` to your provider and serve the fixtures. See `tests/test_eastmoney.py` and `tests/test_worldbank.py`.
 3. Mark any test that calls a live API with `@pytest.mark.network`.
 
@@ -265,7 +268,7 @@ Project layout:
 │   ├── updater.py                # incremental update, fallback, derived recompute
 │   ├── sitebuild.py              # static site export
 │   ├── datasets/*.yaml           # dataset definitions
-│   ├── providers/                # base, http, eastmoney, worldbank
+│   ├── providers/                # base, http, eastmoney, nbs, worldbank
 │   └── web/                      # static frontend (js/, views/, vendor/echarts)
 ├── tests/                        # pytest suite and recorded fixtures
 └── .github/workflows/            # ci.yml, pages.yml

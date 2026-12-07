@@ -4,7 +4,10 @@ import { getLang } from './i18n.js';
 const MINUS = '−';
 
 function trim(x, digits) {
-  return Number(x.toFixed(digits)).toString();
+  // Drop trailing zeros only when the value is exact at fewer digits (axis ticks
+  // like 1.4 -> "1.4"); otherwise keep them so 1.4049 reads "1.40", not "1.4".
+  const fixed = x.toFixed(digits);
+  return Math.abs(Number(fixed) - x) < 1e-9 ? Number(fixed).toString() : fixed;
 }
 
 /** Compact magnitude: 1.41亿 / 1.41B. Keeps ~3 significant digits. */

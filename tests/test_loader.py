@@ -117,8 +117,11 @@ def test_shipped_datasets_load():
     ds = load_datasets(DEFAULT_DATASET_DIR)
     assert {"china_cpi", "china_population"} <= set(ds)
     pop = ds["china_population"]
-    assert pop.frequency == "A" and pop.provider == "worldbank"
-    assert {s.id for s in pop.derived_series()} == {"natural_growth_rate", "births", "deaths", "net_increase"}
+    assert pop.frequency == "A" and pop.provider == "nbs"
+    assert {s.id for s in pop.derived_series()} == {"births", "deaths", "net_increase"}
+    assert next(s for s in pop.series if s.id == "total_pop").scale == 10000
+    assert pop.fallback.provider == "worldbank"
+    assert set(pop.fallback.codes) == {"total_pop", "birth_rate", "death_rate"}
     cpi = ds["china_cpi"]
     assert cpi.frequency == "M" and cpi.provider == "eastmoney" and cpi.fallback is None
 
@@ -134,5 +137,21 @@ def test_fallback_scale(tmp_path):
     f.write_text(base % "0.0001", encoding="utf-8")
     assert load_dataset(f).fallback.scales == {"a": 0.0001}
     f.write_text(base % "0", encoding="utf-8")
+    with pytest.raises(DatasetConfigError, match="scale"):
+        load_dataset(f)
+
+
+def test_series_scale(tmp_path):
+    from statapp.loader import DatasetConfigError, load_dataset
+    base = "id: d\nname: D\nprovider: p\nfrequency: A\nseries:\n  - { id: a, code: X, name: A, unit: u%s }\n"
+    f = tmp_path / "d.yaml"
+    f.write_text(base % ", scale: 10000", encoding="utf-8")
+    assert load_dataset(f).series[0].scale == 10000.0
+    f.write_text(base % "", encoding="utf-8")
+    assert load_dataset(f).series[0].scale == 1.0
+    f.write_text(base % ", scale: 0", encoding="utf-8")
+    with pytest.raises(DatasetConfigError, match="scale"):
+        load_dataset(f)
+    f.write_text(base.replace("code: X", 'derived: "1"') % ", scale: 2", encoding="utf-8")
     with pytest.raises(DatasetConfigError, match="scale"):
         load_dataset(f)
